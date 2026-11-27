@@ -101,8 +101,8 @@ def wait_for_ack(worker_socket, task):
         print("Invalid ACK:", error)
         return False
 def retransmit_result(worker_socket, server_address, task, status, result):
-    max_retries = 3
-    for attempt in range(max_retries):
+    max_retransmissions = 3
+    for attempt in range(max_retransmissions + 1):
         send_task_result(
             worker_socket,
             server_address,
@@ -113,8 +113,9 @@ def retransmit_result(worker_socket, server_address, task, status, result):
         if wait_for_ack(worker_socket, task):
             print("Result successfully acknowledged.")
             return True
-        print("No valid ACK. Retrying...")
-    print("Maximum retries reached.")
+        if attempt < max_retransmissions:
+            print("No valid ACK. Retransmitting...")
+    print("Maximum retransmissions reached.")
     return False
 def worker_loop(worker_socket, server_address, worker_id, stop_event):
     while not stop_event.is_set():
