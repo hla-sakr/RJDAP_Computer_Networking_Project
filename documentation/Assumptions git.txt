@@ -1,0 +1,36 @@
+1) If the same worker sends WORKER_JOIN again from the same IP address and port, the resever will return its existing ID instead of assigning a new one (Worker registration part)
+
+
+2) The worker can be active (without heartbeat it still active) for 6 seconds
+3) considering heartbeats are sent every 2 seconds
+
+so ----> Heartbeat interval: 2 seconds.
+         Heartbeat timeout: 6 seconds.
+
+4)# Server configuration
+    SERVER_IP = "127.0.0.1"
+    SERVER_PORT = 2006
+The server waits for heartbeats, and after six seconds without receiving one, it marks the worker inactive.
+
+#####NOTE NOT AN ASSUMPTIONS#####
+Important: 127.0.0.1 is suitable for testing on one computer. Before testing across different computers, we'll need to replace it with the server's actual network IP address.
+
+
+5)For milestone (1), the server sends a task immediately after accepting a worker.
+
+6) for milestone (1): 
+It demonstrates one worker executing one task.
+Task ID is fixed at 1 for this basic test.
+The worker sends one heartbeat rather than periodically sending heartbeats.
+ACK is a basic acknowledgement; retransmission and duplicate-result handling are not implemented.
+
+7) The task is hardcoded for Milestone 1. A dynamic task queue and scheduling mechanism will be developed in Milestone 2.
+
+8) Socket Receive Timeout: 1 second. The UDP socket waits up to one second for incoming data before raising a timeout.
+
+9) ACK Waiting Timeout: 1 second. If the expected acknowledgment is not received within this period, the transmission is considered unacknowledged.
+
+10) Maximum Retransmissions: 3. The worker retransmits the task result up to three additional times if no valid acknowledgment is received.
+
+ 11) Total Transmission Attempts: 4, consisting of one initial transmission and three retransmissions.
+
