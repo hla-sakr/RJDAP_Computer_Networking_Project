@@ -155,5 +155,3 @@ def process_result(message, address, worker_manager, task_manager):
         "ack": prepare_ack(message),
         "reason": "Result accepted"
     }
-
-
