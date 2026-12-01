@@ -1,36 +1,78 @@
-1) If the same worker sends WORKER_JOIN again from the same IP address and port, the resever will return its existing ID instead of assigning a new one (Worker registration part)
+# RJDAP – Project Assumptions
+
+### Phase 1 and General Assumptions
+
+1)If the same worker sends `WORKER_JOIN` again from the same IP address and port, the server will return its existing ID instead of assigning a new one.
+
+2)A worker can remain active for 6 seconds without sending a heartbeat.
+
+3)Heartbeats are sent every 2 seconds.
+
+So:
+
+- Heartbeat interval: 2 seconds.
+- Heartbeat timeout: 6 seconds.
+
+4) Server configuration:
+SERVER_IP = "127.0.0.1"
+SERVER_PORT = 2006
+
+The server waits for heartbeats. After six seconds without receiving one, it marks the worker as inactive.
 
 
-2) The worker can be active (without heartbeat it still active) for 6 seconds
-3) considering heartbeats are sent every 2 seconds
+**NOTE – NOT AN ASSUMPTION:**
 
-so ----> Heartbeat interval: 2 seconds.
-         Heartbeat timeout: 6 seconds.
+`127.0.0.1` is suitable for testing on one computer. Before testing across different computers, we must replace it with the server's actual network IP address.
 
-4)# Server configuration
-    SERVER_IP = "127.0.0.1"
-    SERVER_PORT = 2006
-The server waits for heartbeats, and after six seconds without receiving one, it marks the worker inactive.
+5)For Milestone 1, the server sends a task immediately after accepting a worker.
 
-#####NOTE NOT AN ASSUMPTIONS#####
-Important: 127.0.0.1 is suitable for testing on one computer. Before testing across different computers, we'll need to replace it with the server's actual network IP address.
+6)For Milestone 1:
 
+- The prototype demonstrates one worker executing one task.
+- Task ID is fixed at 1.
+- The worker sends one heartbeat instead of sending heartbeats periodically.
+- ACK is a basic acknowledgement.
+- Retransmission and duplicate-result handling are not implemented.
 
-5)For milestone (1), the server sends a task immediately after accepting a worker.
+7)The task is hardcoded for Milestone 1. A dynamic task queue and scheduling mechanism will be developed in Phase 2.
 
-6) for milestone (1): 
-It demonstrates one worker executing one task.
-Task ID is fixed at 1 for this basic test.
-The worker sends one heartbeat rather than periodically sending heartbeats.
-ACK is a basic acknowledgement; retransmission and duplicate-result handling are not implemented.
+8)Socket Receive Timeout: 1 second.
 
-7) The task is hardcoded for Milestone 1. A dynamic task queue and scheduling mechanism will be developed in Milestone 2.
+The UDP socket waits up to one second for incoming data before raising a timeout.
 
-8) Socket Receive Timeout: 1 second. The UDP socket waits up to one second for incoming data before raising a timeout.
+### Phase 2 Assumptions #####
 
-9) ACK Waiting Timeout: 1 second. If the expected acknowledgment is not received within this period, the transmission is considered unacknowledged.
+9)ACK Waiting Timeout: 1 second.
 
-10) Maximum Retransmissions: 3. The worker retransmits the task result up to three additional times if no valid acknowledgment is received.
+If the worker does not receive the expected ACK within one second, it considers the result unacknowledged.
 
- 11) Total Transmission Attempts: 4, consisting of one initial transmission and three retransmissions.
+10) Maximum Retransmissions: 3.
 
+The worker retransmits the task result up to three additional times if it does not receive a valid ACK.
+
+11)Total Transmission Attempts: 4.
+
+This includes one initial transmission and three retransmissions.
+
+12)The server will distribute tasks dynamically instead of using the hardcoded task from Phase 1.
+
+13) Only active workers can receive new tasks.
+
+14)If a worker becomes inactive, its unfinished tasks will be reassigned to other active workers.
+
+15) Every time a task is reassigned, its attempt number will be increased.
+
+16)A task result must be checked before it is accepted. The server checks that:
+
+- The worker is registered.
+- The worker's address matches its registered address.
+- The worker is assigned to the task.
+- The attempt number matches the current assignment.
+
+17)Each task result must be accepted and stored only once.
+
+18)If the server receives the same result again because the ACK was lost, it will not store or count the result again. It will resend the ACK to the worker.
+
+19)If another worker sends a late result for a task that has already been completed, the server will not overwrite the original result.
+
+20)The project will support at least four concurrent workers and 1,000 tasks.
