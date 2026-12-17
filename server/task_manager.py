@@ -3,7 +3,7 @@
 
 import random  
 import time    
-import statistics  
+import rjdap_statistics as statistics
 
 PENDING = "PENDING"
 RUNNING = "RUNNING"
