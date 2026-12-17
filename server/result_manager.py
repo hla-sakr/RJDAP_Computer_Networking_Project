@@ -1,77 +1,88 @@
+"""Result validation and exactly-once acceptance for RJDAP.
+
+Member 5 decides whether a result is accepted, duplicated, late, or
+rejected, and prepares ACK information. Member 2 sends the ACK.
+Member 3 owns task state; if this module returns retry_task=True,
+the server/task manager must make the task available again.
+"""
+
 import protocol
 import result_storage
 import statistics
 
 
-
 def check_duplicate(task_id):
+    """Return True if a result was already accepted for this task."""
     return result_storage.is_task_completed(task_id)
+
 
 def validate_result(message, address, worker_manager, task_manager,
                     check_assignment=True):
+    """Validate a TASK_RESULT message.
 
-    # 1. Check message type
+    Returns (True, "Valid result") or (False, reason).
+    """
+    if not isinstance(message, dict):
+        return False, "Message is not a decoded dictionary"
+
     if message.get("message_type") != protocol.TASK_RESULT:
         return False, "Incorrect message type"
 
-    # 2. Decode and validate the payload
+    for field in ("task_id", "worker_id", "attempt_num", "payload"):
+        if field not in message:
+            return False, f"Missing field: {field}"
+
     try:
-        result_data = protocol.decode_task_result(message["payload"])
+        protocol.decode_task_result(message["payload"])
     except (ValueError, TypeError, KeyError) as error:
         return False, f"Invalid result payload: {error}"
 
-    # 3. Check whether the worker is registered
     worker_id = message["worker_id"]
     worker = worker_manager.get_worker(worker_id)
-
     if worker is None:
         return False, "Worker is not registered"
-
-    # 4. Verify the source address
-    if worker["address"] != address:
+    if worker.get("address") != address:
         return False, "Worker address mismatch"
 
-    # 5. Check task assignment only when required
     if check_assignment:
-
         task_id = message["task_id"]
         assignment = task_manager.get_task_assignment(task_id)
-
         if assignment is None:
             return False, "Task has no current assignment"
-
-        if assignment["worker_id"] != worker_id:
+        if assignment.get("worker_id") != worker_id:
             return False, "Worker is not assigned to this task"
-
-        if assignment["attempt_num"] != message["attempt_num"]:
+        if assignment.get("attempt_num") != message["attempt_num"]:
             return False, "Attempt number mismatch"
 
     return True, "Valid result"
 
-def accept_result(message):
-#    Store the result and update statistics.
 
-    # 1. Extract message header information
+def accept_result(message):
+    """Store a new valid result and record acceptance once.
+
+    Returns True only if this call stored the result. If another result
+    was stored first, returns False and records nothing as accepted.
+    """
     task_id = message["task_id"]
     worker_id = message["worker_id"]
     attempt_num = message["attempt_num"]
-
-    # 2. Decode the result payload
     result_data = protocol.decode_task_result(message["payload"])
 
-    # 3. Store the result
-    result_storage.store_result(
+    stored = result_storage.store_result(
         task_id,
         worker_id,
         attempt_num,
-        result_data
+        result_data,
     )
+    if not stored:
+        return False
 
-    # 4. Record result acceptance
-    statistics.record_result_accepted()
-
+    statistics.record_result_accepted(
+        task_id=task_id,
+        worker_id=worker_id,
+    )
+    statistics.record_task_completion(task_id)
     return True
-
 
 
 def prepare_ack(message):
@@ -81,79 +92,108 @@ def prepare_ack(message):
         "task_id": message["task_id"],
         "worker_id": message["worker_id"],
         "attempt_num": message["attempt_num"],
-        "payload": b""
+        "payload": b"",
     }
 
-#if another worker has already completed the task, the server must still acknowledge the late result. 
-# It must not overwrite the original result, and it must not count that late result as a duplicate.
 
+def _already_completed_response(message):
+    """Build the response for a duplicate or late result.
 
-
-def process_result(message, address, worker_manager, task_manager):
-
-    # 1. Record received result
-    statistics.record_result_received()
-
+    Same worker and attempt means retransmission of the accepted
+    result. Different worker or attempt means a late result after
+    reassignment. Both are ACKed so the sender stops retransmitting,
+    neither overwrites the stored result, and only the retransmission
+    is counted as a duplicate.
+    """
     task_id = message["task_id"]
     worker_id = message["worker_id"]
     attempt_num = message["attempt_num"]
+    stored_result = result_storage.get_result(task_id)
 
-    # 2. Check whether task is already completed
-    already_completed = check_duplicate(task_id)
+    if (stored_result is not None
+            and stored_result["worker_id"] == worker_id
+            and stored_result["attempt_num"] == attempt_num):
+        statistics.record_duplicate_result(
+            task_id=task_id,
+            worker_id=worker_id,
+        )
+        reason = "Duplicate result"
+    else:
+        statistics.record_rejected_result(
+            task_id=task_id,
+            worker_id=worker_id,
+        )
+        reason = "Task already completed by another worker or attempt"
 
-    # 3. Validate the result
-    # If completed, skip assignment validation.
+    return {
+        "accepted": False,
+        "ack": prepare_ack(message),
+        "reason": reason,
+        "retry_task": False,
+    }
+
+
+def process_result(message, address, worker_manager, task_manager):
+    """Coordinate validation, duplicate handling, and acceptance."""
+    task_id = message.get("task_id") if isinstance(message, dict) else None
+    worker_id = message.get("worker_id") if isinstance(message, dict) else None
+    statistics.record_result_received(
+        task_id=task_id,
+        worker_id=worker_id,
+    )
+
+    already_completed = (
+        task_id is not None and check_duplicate(task_id)
+    )
+
     is_valid, reason = validate_result(
         message,
         address,
         worker_manager,
         task_manager,
-        check_assignment=not already_completed
+        check_assignment=not already_completed,
     )
-
     if not is_valid:
-        statistics.record_rejected_result()
-
+        statistics.record_rejected_result(
+            task_id=task_id,
+            worker_id=worker_id,
+        )
         return {
             "accepted": False,
             "ack": None,
-            "reason": reason
+            "reason": reason,
+            "retry_task": False,
         }
 
-    # 4. Handle an already-completed task
     if already_completed:
+        return _already_completed_response(message)
 
-        stored_result = result_storage.get_result(task_id)
+    result_data = protocol.decode_task_result(message["payload"])
 
-        # Same worker and attempt = retransmission
-        if (stored_result["worker_id"] == worker_id and
-                stored_result["attempt_num"] == attempt_num):
-
-            statistics.record_duplicate_result()
-
-            return {
-                "accepted": False,
-                "ack": prepare_ack(message),
-                "reason": "Duplicate result"
-            }
-
-        # Different worker or attempt = late result
-        statistics.record_rejected_result()
-
+    # An ERROR outcome is not a completed computation. ACK it so this
+    # worker stops retransmitting, but tell the server/task manager to
+    # make the task available again instead of counting it complete.
+    # SUCCESS and NOT_FOUND are both valid completed outcomes.
+    if result_data.get("status") == protocol.ERROR:
+        statistics.record_rejected_result(
+            task_id=task_id,
+            worker_id=worker_id,
+        )
         return {
             "accepted": False,
             "ack": prepare_ack(message),
-            "reason": "Task already completed by another worker or attempt"
+            "reason": "Worker reported ERROR; task must be retried",
+            "retry_task": True,
         }
 
-    # 5. Accept and store a new valid result
-    accept_result(message)
+    if not accept_result(message):
+        # Another result was stored first, for example if result
+        # handling later becomes multi-threaded.
+        return _already_completed_response(message)
 
-    # 6. Prepare ACK for Member 2
     return {
         "accepted": True,
         "ack": prepare_ack(message),
-        "reason": "Result accepted"
+        "reason": "Result accepted",
+        "retry_task": False,
     }
-
-
