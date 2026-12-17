@@ -1,7 +1,16 @@
 import socket
 import threading
 import time
+import sys
+from pathlib import Path
+
+sys.path.insert(
+    0,
+    str(Path(__file__).resolve().parent.parent / "protocol")
+)
+
 import protocol
+reassembler = protocol.FragmentReassembler()
 SOCKET_TIMEOUT = 1
 ACK_TIMEOUT = 0.3
 MAX_RETRANSMISSIONS = 3
@@ -41,6 +50,7 @@ def heartbeat_loop(worker_socket, server_address, worker_id, stop_event):
             worker_id
         )
         time.sleep(2)
+
 def receive_task(worker_socket):
     try:
         packet, server_address = worker_socket.recvfrom(512)
@@ -48,9 +58,11 @@ def receive_task(worker_socket):
         if message["message_type"] != protocol.TASK_DISPATCH:
             print("Received an unexpected message.")
             return None
-        task_data = protocol.decode_task_dispatch(
-            message["payload"]
-        )
+        task_payload = reassembler.add(message)
+        if task_payload is None:
+            return None
+        task_data = protocol.decode_task_dispatch(task_payload)
+
         task = {
             "task_id": message["task_id"],
             "worker_id": message["worker_id"],
@@ -59,10 +71,13 @@ def receive_task(worker_socket):
             "end": task_data["end"],
             "target": task_data["target"]
         }
-        print("Task received:", task["task_id"])
+
+        print("Complete task received:", task["task_id"])
         return task
+
     except socket.timeout:
         return None
+
     except (ValueError, TypeError, KeyError) as error:
         print("Invalid task message:", error)
         return None
@@ -70,7 +85,7 @@ def execute_task(task_data):
     start = task_data["start"]
     end = task_data["end"]
     target = task_data["target"]
-    if start <= target <= end:
+    if start <= target < end:
         print("Target found:", target)
         return protocol.SUCCESS, target
     else:
