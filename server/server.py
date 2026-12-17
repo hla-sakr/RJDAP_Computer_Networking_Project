@@ -14,7 +14,7 @@ sys.path.append(os.path.join(PROJECT_ROOT, "protocol"))
 
 import protocol
 import result_storage
-import statistics  # the project's server/statistics.py
+import rjdap_statistics as statistics
 from worker_manager import WorkerManager
 from task_manager import TaskManager, COMPLETED, PENDING
 from result_manager import process_result

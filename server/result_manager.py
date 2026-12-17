@@ -8,7 +8,7 @@ the server/task manager must make the task available again.
 
 import protocol
 import result_storage
-import statistics
+import rjdap_statistics as statistics
 
 
 def check_duplicate(task_id):
