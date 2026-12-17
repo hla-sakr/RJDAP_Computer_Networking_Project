@@ -2,14 +2,16 @@ import socket
 import threading
 import time
 import protocol
+SOCKET_TIMEOUT = 1
+ACK_TIMEOUT = 0.3
+MAX_RETRANSMISSIONS = 3
 def create_worker_socket():
     worker_socket = socket.socket(
         socket.AF_INET,
         socket.SOCK_DGRAM
     )
-    worker_socket.settimeout(1)
+    worker_socket.settimeout(SOCKET_TIMEOUT)
     return worker_socket
-
 def register_worker(worker_socket, server_address):
     join_packet = protocol.encode_message(
         message_type=protocol.WORKER_JOIN
@@ -33,7 +35,11 @@ def send_heartbeat(worker_socket, server_address, worker_id):
     print("Heartbeat sent.")
 def heartbeat_loop(worker_socket, server_address, worker_id, stop_event):
     while not stop_event.is_set():
-        send_heartbeat(worker_socket, server_address, worker_id)
+        send_heartbeat(
+            worker_socket,
+            server_address,
+            worker_id
+        )
         time.sleep(2)
 def receive_task(worker_socket):
     try:
@@ -42,7 +48,9 @@ def receive_task(worker_socket):
         if message["message_type"] != protocol.TASK_DISPATCH:
             print("Received an unexpected message.")
             return None
-        task_data = protocol.decode_task_dispatch(message["payload"])
+        task_data = protocol.decode_task_dispatch(
+            message["payload"]
+        )
         task = {
             "task_id": message["task_id"],
             "worker_id": message["worker_id"],
@@ -55,7 +63,7 @@ def receive_task(worker_socket):
         return task
     except socket.timeout:
         return None
-    except (ValueError, TypeError) as error:
+    except (ValueError, TypeError, KeyError) as error:
         print("Invalid task message:", error)
         return None
 def execute_task(task_data):
@@ -68,8 +76,17 @@ def execute_task(task_data):
     else:
         print("Target not found.")
         return protocol.NOT_FOUND, 0
-def send_task_result(worker_socket, server_address, task, status, result):
-    result_payload = protocol.encode_task_result(status, result)
+def send_task_result(
+    worker_socket,
+    server_address,
+    task,
+    status,
+    result
+):
+    result_payload = protocol.encode_task_result(
+        status,
+        result
+    )
     result_packet = protocol.encode_message(
         message_type=protocol.TASK_RESULT,
         task_id=task["task_id"],
@@ -77,32 +94,49 @@ def send_task_result(worker_socket, server_address, task, status, result):
         attempt_num=task["attempt_num"],
         payload=result_payload
     )
-    worker_socket.sendto(result_packet, server_address)
+    worker_socket.sendto(
+        result_packet,
+        server_address
+    )
     print("Task result sent to server.")
 def wait_for_ack(worker_socket, task):
+    original_timeout = worker_socket.gettimeout()
+    deadline = time.monotonic() + ACK_TIMEOUT
     try:
-        packet, server_address = worker_socket.recvfrom(512)
-        message = protocol.decode_message(packet)
-        if message["message_type"] != protocol.ACK_RESULT:
-            return False
-        if (
-            message["task_id"] == task["task_id"]
-            and message["worker_id"] == task["worker_id"]
-            and message["attempt_num"] == task["attempt_num"]
-        ):
-            print("ACK received for task:", task["task_id"])
-            return True
-        print("ACK does not match our task.")
-        return False
-    except socket.timeout:
-        print("ACK timeout.")
-        return False
-    except (ValueError, TypeError) as error:
-        print("Invalid ACK:", error)
-        return False
-def retransmit_result(worker_socket, server_address, task, status, result):
-    max_retransmissions = 3
-    for attempt in range(max_retransmissions + 1):
+        while True:
+            remaining_time = deadline - time.monotonic()
+            if remaining_time <= 0:
+                print("ACK timeout.")
+                return False
+            worker_socket.settimeout(remaining_time)
+            try:
+                packet, server_address = worker_socket.recvfrom(512)
+                message = protocol.decode_message(packet)
+                if message.get("message_type") != protocol.ACK_RESULT:
+                    continue
+                if (
+                    message.get("task_id") == task["task_id"]
+                    and message.get("worker_id") == task["worker_id"]
+                    and message.get("attempt_num") == task["attempt_num"]
+                ):
+                    print("ACK received for task:", task["task_id"])
+                    return True
+                print("ACK does not match our task.")
+            except socket.timeout:
+                print("ACK timeout.")
+                return False
+            except (ValueError, TypeError, KeyError) as error:
+                print("Invalid ACK:", error)
+    finally:
+        worker_socket.settimeout(original_timeout)
+def retransmit_result(
+    worker_socket,
+    server_address,
+    task,
+    status,
+    result
+):
+    for attempt in range(MAX_RETRANSMISSIONS + 1):
         send_task_result(
             worker_socket,
             server_address,
@@ -113,7 +147,7 @@ def retransmit_result(worker_socket, server_address, task, status, result):
         if wait_for_ack(worker_socket, task):
             print("Result successfully acknowledged.")
             return True
-        if attempt < max_retransmissions:
+        if attempt < MAX_RETRANSMISSIONS:
             print("No valid ACK. Retransmitting...")
     print("Maximum retransmissions reached.")
     return False
