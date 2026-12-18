@@ -64,6 +64,26 @@ def send_packet(address, message_type, task_id=0, worker_id=0,
     return True
 
 
+# Split the task data with Member 1's fragmentation function and send
+# every fragment to the assigned worker.
+def send_task_fragments(address, task_id, worker_id, attempt_num, task_data):
+    packets = protocol.encode_task_dispatch_data_packets(
+        task_data, task_id, worker_id, attempt_num)
+
+    for index, packet in enumerate(packets):
+        try:
+            server_socket.sendto(packet, address)
+        except OSError as error:
+            log.warning("SEND_FAILED peer=%s error=%s", address, error)
+            continue
+        log_packet("SEND", address, {
+            "message_type": protocol.TASK_DISPATCH, "task_id": task_id,
+            "worker_id": worker_id, "attempt_num": attempt_num,
+        }, len(packet))
+        log.info("FRAGMENT task=%s attempt=%s fragment=%s/%s",
+                 task_id, attempt_num, index + 1, len(packets))
+
+
 def handle_worker_join(address):
     worker_id = worker_manager.register_worker(address)
     free_since.setdefault(worker_id, time.monotonic())
@@ -148,14 +168,13 @@ def dispatch_tasks(run_started_at):
 
         task_id = task["task_id"]
         attempt_num = task_manager.assign_task(task_id, worker_id)
-        payload = protocol.encode_task_dispatch(
+        task_data = protocol.encode_task_dispatch(
             task["start"], task["end"], task["target"])
 
         dispatched_to[task_id] = worker_id
         statistics.record_task_dispatch(task_id)
-        send_packet(worker["address"], protocol.TASK_DISPATCH,
-                    task_id=task_id, worker_id=worker_id,
-                    attempt_num=attempt_num, payload=payload)
+        send_task_fragments(worker["address"], task_id, worker_id,
+                            attempt_num, task_data)
 
         # Idle time as seen by the server.
         became_free = free_since.pop(worker_id, None)
