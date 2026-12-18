@@ -30,7 +30,8 @@ class TaskManager:
             "state": PENDING,        # Not sent to any worker yet.
             "worker_id": None,       # No worker owns it yet.
             "attempt_num": 0,        # 0 = never dispatched; first dispatch makes it 1.
-            "assigned_time": None    # Set by assign_task(), used by the timeout check.
+            "assigned_time": None,   # Set by assign_task(), used by the timeout check.
+            "last_worker_id": None   # Worker that got the latest dispatch. Never cleared
         }
 
         return task_id
@@ -78,8 +79,15 @@ class TaskManager:
             print(f"Cannot assign Task {task_id}: state is {task['state']}.")
             return None
 
+        #task["state"] = RUNNING
+        #task["worker_id"] = worker_id
+        if task["last_worker_id"] is not None and task["last_worker_id"] != worker_id:
+            statistics.record_task_reassignment(task_id)
+
         task["state"] = RUNNING
         task["worker_id"] = worker_id
+        task["last_worker_id"] = worker_id 
+
         task["attempt_num"] += 1                  # Every dispatch is a new attempt
         task["assigned_time"] = time.monotonic()  # Start the timeout clock
 
@@ -158,7 +166,7 @@ class TaskManager:
 
             if self.update_task_state(task_id, PENDING):
                 reassigned_ids.append(task_id)
-                statistics.record_task_reassignment(task_id)
+                #statistics.record_task_reassignment(task_id)
 
         if reassigned_ids:
             print(f"Worker {worker_id} inactive: tasks {reassigned_ids} returned to PENDING.")
@@ -187,7 +195,7 @@ class TaskManager:
 
                 if self.update_task_state(task_id, PENDING):
                     timed_out_ids.append(task_id)
-                    statistics.record_task_reassignment(task_id)
+                    #statistics.record_task_reassignment(task_id)
 
         if timed_out_ids:
             print(f"Task timeout: tasks {timed_out_ids} returned to PENDING.")

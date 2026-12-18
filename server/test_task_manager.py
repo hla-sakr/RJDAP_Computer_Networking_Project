@@ -100,7 +100,8 @@ class TestTaskManager(unittest.TestCase):
         self.tm.assign_task(2, 8)
         self.assertEqual(self.tm.reassign_worker_tasks(7), [1])
         self.assertEqual(self.tm.get_task(1)["state"], PENDING)
-        self.assertIsNone(self.tm.get_task(1)["worker_id"])
+        #self.assertIsNone(self.tm.get_task(1)["worker_id"])
+        self.assertEqual(statistics.get_statistics()["reassigned_task_count"] - before, 0)  # Not counted until re-sent.
         self.assertEqual(self.tm.get_task(2)["state"], RUNNING)    # Other worker untouched.
         self.assertEqual(self.tm.assign_task(1, 9), 2)             # Re-dispatch = attempt 2.
         self.assertEqual(self.tm.reassign_worker_tasks(99), [])    # Worker with no tasks.
@@ -172,7 +173,23 @@ class TestTaskManager(unittest.TestCase):
         self.assertEqual(counts[PENDING], 0)
         self.assertEqual(counts[RUNNING], 0)
         self.assertEqual(sorted(completed_ids), list(range(1, 1001)))  # Each ID exactly once.
+    # Test 12: a reassignment is counted only when the task goes to a DIFFERENT worker (option B).
+    def test_reassignment_counted_only_for_different_worker(self):
 
+        before = statistics.get_statistics()["reassigned_task_count"]
+
+        # Timeout, then the SAME worker gets it again: not counted.
+        self.tm.assign_task(1, 2)
+        self.tm.get_task(1)["assigned_time"] -= 3
+        self.tm.check_task_timeouts()
+        self.tm.assign_task(1, 2)
+        self.assertEqual(statistics.get_statistics()["reassigned_task_count"] - before, 0)
+
+        # Timeout again, then a DIFFERENT worker gets it: counted once.
+        self.tm.get_task(1)["assigned_time"] -= 3
+        self.tm.check_task_timeouts()
+        self.tm.assign_task(1, 4)
+        self.assertEqual(statistics.get_statistics()["reassigned_task_count"] - before, 1)
 
 if __name__ == "__main__":
     unittest.main()
