@@ -110,6 +110,9 @@ def handle_task_result(message, address):
     if response["accepted"]:
         task_manager.update_task_state(task_id, COMPLETED)
         free_since[worker_id] = time.monotonic()
+
+        completed = result_storage.get_completed_count()
+        print(f"Progress: {completed}/1000 tasks completed")
     elif response.get("retry_task"):
         task_manager.update_task_state(task_id, PENDING)
         free_since[worker_id] = time.monotonic()

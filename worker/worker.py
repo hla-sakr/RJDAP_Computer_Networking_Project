@@ -5,6 +5,7 @@ import time
 import sys
 import queue
 from pathlib import Path
+import os
 
 # Find the protocol module in the sibling protocol folder.
 sys.path.insert(
@@ -30,6 +31,11 @@ ACK_TIMEOUT = 0.3
 MAX_RETRANSMISSIONS = 3
 
 HEARTBEAT_INTERVAL = 2
+
+#for worker crash testing
+TASK_PROCESSING_DELAY = float(
+    os.getenv("RJDAP_TASK_DELAY_SECONDS", "0")
+)
 
 
 # ============================================================
@@ -225,7 +231,28 @@ def receive_task(worker_socket):
 # TASK EXECUTION
 # ============================================================
 
+# def execute_task(task_data):
+
+#     start = task_data["start"]
+#     end = task_data["end"]
+#     target = task_data["target"]
+
+#     if start <= target < end:
+
+#         print("Target found:", target)
+
+#         return protocol.SUCCESS, target
+
+#     else:
+
+#         print("Target not found.")
+
+#         return protocol.NOT_FOUND, 0
 def execute_task(task_data):
+
+    # Simulate a controlled task-processing workload.
+    if TASK_PROCESSING_DELAY > 0:
+        time.sleep(TASK_PROCESSING_DELAY)
 
     start = task_data["start"]
     end = task_data["end"]
