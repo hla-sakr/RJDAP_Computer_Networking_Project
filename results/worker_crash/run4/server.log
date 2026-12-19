@@ -1,0 +1,53 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220005622
+Username: LAPTOP-TKBC3V0B\SDS Scholar
+RunAs User: LAPTOP-TKBC3V0B\SDS Scholar
+Configuration Name: 
+Machine: LAPTOP-TKBC3V0B (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\SDS Scholar\AppData\Local\Programs\Microsoft VS Code\5333c1dd67\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 6640
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\results\worker_crash\run4\server.log
+Progress: 981/1000 tasks completed
+Progress: 982/1000 tasks completed
+Progress: 983/1000 tasks completed
+Progress: 984/1000 tasks completed
+Progress: 985/1000 tasks completed
+Progress: 986/1000 tasks completed
+Progress: 987/1000 tasks completed
+Progress: 988/1000 tasks completed
+Progress: 989/1000 tasks completed
+Progress: 990/1000 tasks completed
+Progress: 991/1000 tasks completed
+Progress: 992/1000 tasks completed
+Progress: 993/1000 tasks completed
+Progress: 994/1000 tasks completed
+Progress: 995/1000 tasks completed
+Progress: 996/1000 tasks completed
+Progress: 997/1000 tasks completed
+Progress: 998/1000 tasks completed
+Progress: 999/1000 tasks completed
+Progress: 1000/1000 tasks completed
+All 1000 tasks completed in 61132 ms
+accepted_results: 1000
+reassigned_task_count: 1
+duplicate_results_dropped: 0
+rejected_results: 0
+ack_sent_count: 1000
+total_worker_idle_time_ms: 2210.105800002566
+Measurements saved to results/worker_crash/run4\measurements.csv
+]633;D;0]633;A]633;P;Cwd=D:\x5cRJDAP_Computer_Networking_Project;542d866b-112a-4f3b-9fb7-ad9c13658aecPS D:\RJDAP_Computer_Networking_Project> ]633;B
+PS>Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261220005917
+**********************

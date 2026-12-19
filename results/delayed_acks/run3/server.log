@@ -1,0 +1,28 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261219213942
+Username: LAPTOP-TKBC3V0B\SDS Scholar
+RunAs User: LAPTOP-TKBC3V0B\SDS Scholar
+Configuration Name: 
+Machine: LAPTOP-TKBC3V0B (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\SDS Scholar\AppData\Local\Programs\Microsoft VS Code\5333c1dd67\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 4368
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\results\delayed_acks\run3\server.log
+]633;D;0]633;A]633;P;Cwd=D:\x5cRJDAP_Computer_Networking_Project;d22bc2fc-1e26-4c93-9802-67c2c3008449PS D:\RJDAP_Computer_Networking_Project> ]633;B
+PS>python server/server.py --tasks 1000 --workers 4 --outdir results/delayed_acks/run3
+
+]633;D;0]633;A]633;P;Cwd=D:\x5cRJDAP_Computer_Networking_Project;d22bc2fc-1e26-4c93-9802-67c2c3008449PS D:\RJDAP_Computer_Networking_Project> ]633;B
+PS>Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261219214245
+**********************

@@ -1,0 +1,41 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220004547
+Username: LAPTOP-TKBC3V0B\SDS Scholar
+RunAs User: LAPTOP-TKBC3V0B\SDS Scholar
+Configuration Name: 
+Machine: LAPTOP-TKBC3V0B (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\SDS Scholar\AppData\Local\Programs\Microsoft VS Code\5333c1dd67\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Process ID: 19256
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is .\results\worker_crash\run2\server.log
+Progress: 993/1000 tasks completed
+Progress: 994/1000 tasks completed
+Progress: 995/1000 tasks completed
+Progress: 996/1000 tasks completed
+Progress: 997/1000 tasks completed
+Progress: 998/1000 tasks completed
+Progress: 999/1000 tasks completed
+Progress: 1000/1000 tasks completed
+All 1000 tasks completed in 61393 ms
+accepted_results: 1000
+reassigned_task_count: 1
+duplicate_results_dropped: 0
+rejected_results: 0
+ack_sent_count: 1000
+total_worker_idle_time_ms: 2533.8221999975303
+Measurements saved to results/worker_crash/run2\measurements.csv
+]633;D;0]633;A]633;P;Cwd=D:\x5cRJDAP_Computer_Networking_Project;1ce875e7-f62c-4137-99e1-811ccbc12391PS D:\RJDAP_Computer_Networking_Project> ]633;B
+PS>Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261220004925
+**********************
