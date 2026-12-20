@@ -1,0 +1,5 @@
+scenario,total_completion_time_ms_min,total_completion_time_ms_median,total_completion_time_ms_max,reassigned_task_count_min,reassigned_task_count_median,reassigned_task_count_max,duplicate_results_dropped_min,duplicate_results_dropped_median,duplicate_results_dropped_max,worker_idle_time_ms_mean_min,worker_idle_time_ms_mean_median,worker_idle_time_ms_mean_max
+Baseline,976.0,1012.5,1069.9,0,0,0,0,0,0,159.6,168.0,176.7
+Delayed ACKs,46491.6,46560.8,46770.3,0,0,0,0,0,0,129.9,146.5,166.9
+Severe Loss,78661.4,81802.1,85278.8,7,10,13,110,118,125,495.4,652.8,680.9
+Worker Crash,60667.0,61131.6,61392.9,1,1,1,0,0,0,497.9,589.6,633.5
