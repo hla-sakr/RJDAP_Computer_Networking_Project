@@ -323,6 +323,7 @@ The repository records the following contributor identities:
 - Fatema Alzahraa Mohamed
 - Hla Mohamed Shebl Sakr
 - Nour Melegy
+- Malak Moustafa
 
 Repository comments identify role ownership as:
 
